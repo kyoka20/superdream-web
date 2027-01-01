@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0718">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Superdream Web — main Pokémon Emerald dan game GBA/GBC/GB langsung di browser, tanpa install.">
+  <title>Superdream · Pokemon Emerald di Browser</title>
+  <link rel="icon" href="assets/mark-256.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/mark-256.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #0b0718;
+      --bg-2: #150d2c;
+      --surface: #1a1233;
+      --surface-2: #261a49;
+      --text: #f5f1ff;
+      --muted: #a79cc8;
+      --accent: #8b5cf6;
+      --accent-2: #38bdf8;
+      --moon: #e9d5ff;
+      --danger: #fb7185;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(120% 80% at 50% 0%, #231449 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body.playing {
+      overflow: hidden;
+      height: 100dvh;
+      background: #000;
+    }
+
+    /* ===== Library ===== */
+    #library {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: max(22px, env(safe-area-inset-top)) 18px max(30px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    body.playing #library { display: none; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 4px 2px;
+    }
+    .logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+    }
+    .title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      background: linear-gradient(100deg, #ffffff, #c4b5fd 60%, #7dd3fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: none;
+      background: rgba(251, 191, 36, 0.12);
+      color: #fde68a;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .notice.show { display: block; }
+    .notice strong { color: #fff7d6; }
+
+    /* Featured cartridge */
+    .feature {
+      background: linear-gradient(150deg, #2b1a5e 0%, #1a1136 55%, #141031 100%);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .feature-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .cart {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #1b0f3b;
+      background: linear-gradient(160deg, #a78bfa, #f0abfc 45%, #67e8f9);
+      box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.18);
+    }
+    .f-info { min-width: 0; }
+    .f-name {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .f-meta {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .tag {
+      display: inline-block;
+      margin-top: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+    }
+
+    .primary-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px 20px;
+      border: 0;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent), #6d28d9 55%, var(--accent-2));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 12px 26px rgba(109, 40, 217, 0.45);
+    }
+    .primary-btn:active { transform: scale(0.98); opacity: 0.92; }
+    .primary-btn:disabled { opacity: 0.6; cursor: default; }
+    .primary-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+    .progress {
+      display: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+    .progress.show { display: block; }
+    .progress > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.2s ease;
+    }
+
+    .upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 18px;
+      border: 1px dashed rgba(167, 139, 250, 0.45);
+      border-radius: var(--radius);
+      background: rgba(139, 92, 246, 0.08);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .upload-btn:active { opacity: 0.85; }
+    .upload-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    #rom-input { display: none; }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin: 4px 2px -6px;
+    }
+
+    .rom-list { display: flex; flex-direction: column; gap: 10px; }
+    .rom-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .rom-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .rom-info { flex: 1; min-width: 0; }
+    .rom-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rom-meta { margin-top: 3px; font-size: 12px; color: var(--muted); }
+    .rom-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-play {
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    .btn-play:active { transform: scale(0.96); }
+    .btn-del {
+      border: 0;
+      border-radius: 12px;
+      background: var(--surface-2);
+      color: var(--muted);
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .btn-del:hover, .btn-del:active { color: var(--danger); }
+
+    .hint {
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(167, 139, 250, 0.18);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .hint strong { color: var(--text); }
+    .hint b { color: #c4b5fd; }
+
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+      padding: 2px 8px;
+    }
+
+    /* ===== Player ===== */
+    #player-wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      flex-direction: column;
+    }
+    body.playing #player-wrap { display: flex; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+      background: linear-gradient(180deg, #150d2c, #0b0718);
+      flex-shrink: 0;
+    }
+    .btn-back, .btn-smooth {
+      border: 0;
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-smooth.on {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .now-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      background: #000;
+    }
+    #game { width: 100%; height: 100%; }
+
+    /* "Grafik halus" — sentuhan tampilan modern (mode Classic tetap asli) */
+    #stage.smooth #game canvas {
+      filter: saturate(1.14) contrast(1.05) brightness(1.03) drop-shadow(0 0 12px rgba(167, 139, 250, 0.35));
+      image-rendering: auto !important;
+    }
+  </style>
+</head>
+<body>
+  <main id="library">
+    <header class="header">
+      <img class="logo" src="assets/mark-256.png" alt="Superdream">
+      <div>
+        <h1 class="title">Superdream</h1>
+        <p class="subtitle">Pokémon Emerald &amp; game GBA/GB/GBC di browser</p>
+      </div>
+    </header>
+
+    <div id="webview-notice" class="notice">
+      Dibuka di browser dalam aplikasi. Agar lancar &amp; save aman, pilih menu <strong>⋮ → Buka di Chrome / Safari</strong>.
+    </div>
+
+    <section class="feature">
+      <div class="feature-top">
+        <div class="cart">GBA</div>
+        <div class="f-info">
+          <h2 class="f-name">Pokémon Emerald</h2>
+          <p class="f-meta">Revisi English (USA/Europe) — ROM yang sama dengan yang dipakai superdream asli.</p>
+          <span class="tag">Siap dimainkan · 16 MB</span>
+        </div>
+      </div>
+      <button id="btn-emerald" class="primary-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+        <span>Main Pokémon Emerald</span>
+      </button>
+      <div id="progress" class="progress"><i></i></div>
+    </section>
+
+    <label class="upload-btn" for="rom-input">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>Tambah ROM lain (.gba / .gbc / .gb)</span>
+    </label>
+    <input id="rom-input" type="file" accept=".gba,.gbc,.gb,application/octet-stream">
+
+    <div id="list-header" class="section-title" style="display:none">ROM dari HP ini</div>
+    <div id="rom-list" class="rom-list"></div>
+
+    <div class="hint">
+      <strong>Cara main:</strong><br>
+      1. Ketuk <b>Main Pokémon Emerald</b> — tunggu unduhan pertama (±16 MB), setelah itu tersimpan di HP.<br>
+      2. Di dalam game, tekan tombol emulator untuk <b>Save State</b>, <b>Fullscreen</b>, atau ganti tombol.<br>
+      3. Save game (in-game) tersimpan otomatis di browser ini — jangan hapus data browser.<br>
+      4. Mau tambah game lain? Ketuk <b>Tambah ROM lain</b> dan pilih file ROM dari HP.
+    </div>
+
+    <p class="footer-note">
+      Superdream Web · mode Classic (grafik GBA asli). Grafik 3D "Enhanced" aslinya butuh aplikasi iOS.
+    </p>
+  </main>
+
+  <section id="player-wrap">
+    <div class="topbar">
+      <button id="btn-back" class="btn-back" type="button">← Daftar</button>
+      <div id="now-title" class="now-title"></div>
+      <button id="btn-smooth" class="btn-smooth" type="button" title="Tampilan halus / modern">✨ Halus</button>
+    </div>
+    <div id="stage">
+      <div id="game"></div>
+    </div>
+  </section>
+
+  <script>
+    const DB_NAME = 'superdream_db';
+    const STORE = 'roms';
+    const CACHE_NAME = 'superdream-rom-v1';
+    const EMERALD = {
+      key: 'builtin:emerald',
+      title: 'Pokémon Emerald',
+      filename: 'PokemonEmerald.gba',
+      uri: 'roms/emerald.gba',
+      core: 'gba',
+      label: 'GBA',
+      size: 16777216
+    };
+    const $ = id => document.getElementById(id);
+
+    if (/Telegram|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(navigator.userAgent)) {
+      $('webview-notice').classList.add('show');
+    }
+
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) {
+            db.createObjectStore(STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function getAllRoms() {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.lastPlayed || b.addedAt) - (a.lastPlayed || a.addedAt)));
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveRom(record) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function deleteRom(id) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function detectCore(name) {
+      const lower = name.toLowerCase();
+      if (lower.endsWith('.gbc') || lower.endsWith('.gb')) return 'gb';
+      return 'gba';
+    }
+    function systemLabel(name) {
+      const lower = name.toLowerCase();
+      if (lower.endsWith('.gbc')) return 'GBC';
+      if (lower.endsWith('.gb')) return 'GB';
+      return 'GBA';
+    }
+    function cleanTitle(name) {
+      return name.replace(/\.(gba|gbc|gb|zip)$/i, '').replace(/[_]+/g, ' ').trim() || 'Game';
+    }
+    function hashId(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0);
+    }
+    function formatSize(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    async function renderLibrary() {
+      const items = await getAllRoms();
+      const list = $('rom-list');
+      list.innerHTML = '';
+      $('list-header').style.display = items.length ? 'block' : 'none';
+      for (const item of items) {
+        const card = document.createElement('div');
+        card.className = 'rom-card';
+
+        const badge = document.createElement('div');
+        badge.className = 'rom-badge';
+        badge.textContent = item.label || 'GBA';
+
+        const info = document.createElement('div');
+        info.className = 'rom-info';
+        const name = document.createElement('div');
+        name.className = 'rom-name';
+        name.textContent = item.title;
+        const meta = document.createElement('div');
+        meta.className = 'rom-meta';
+        meta.textContent = formatSize(item.size);
+        info.append(name, meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'rom-actions';
+
+        const playBtn = document.createElement('button');
+        playBtn.className = 'btn-play';
+        playBtn.type = 'button';
+        playBtn.textContent = 'Main';
+        playBtn.onclick = () => launchRom(item);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-del';
+        delBtn.type = 'button';
+        delBtn.title = 'Hapus ROM';
+        delBtn.setAttribute('aria-label', 'Hapus ROM');
+        delBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+        delBtn.onclick = async () => {
+          if (!confirm(`Hapus "${item.title}" dari daftar? (Save game tetap aman jika ROM dimasukkan lagi)`)) return;
+          await deleteRom(item.id);
+          renderLibrary();
+        };
+
+        actions.append(playBtn, delBtn);
+        card.append(badge, info, actions);
+        list.append(card);
+      }
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const record = {
+        id: file.name.toLowerCase(),
+        filename: file.name,
+        title: cleanTitle(file.name),
+        core: detectCore(file.name),
+        label: systemLabel(file.name),
+        size: file.size,
+        data: buf,
+        addedAt: Date.now(),
+        lastPlayed: Date.now()
+      };
+      await saveRom(record);
+      await renderLibrary();
+      launchRom(record);
+    }
+
+    /* ===== built-in Emerald: unduh sekali, simpan di Cache Storage ===== */
+    async function fetchEmerald(onProgress) {
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const cached = await cache.match(EMERALD.uri);
+          if (cached) {
+            onProgress(1, true);
+            return await cached.blob();
+          }
+        } catch {}
+      }
+      const res = await fetch(EMERALD.uri);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const total = Number(res.headers.get('content-length')) || EMERALD.size;
+      if (!res.body || !res.body.getReader) {
+        const blob = await res.blob();
+        onProgress(1, false);
+        return blob;
+      }
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        onProgress(Math.min(1, received / total), false);
+      }
+      const blob = new Blob(chunks, { type: 'application/octet-stream' });
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(EMERALD.uri, new Response(blob, {
+            headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(blob.size) }
+          }));
+        } catch {}
+      }
+      return blob;
+    }
+
+    let booting = false;
+    $('btn-emerald').addEventListener('click', async () => {
+      if (booting) return;
+      booting = true;
+      const btn = $('btn-emerald');
+      const label = btn.querySelector('span');
+      const bar = $('progress');
+      const fill = bar.querySelector('i');
+      btn.disabled = true;
+      label.textContent = 'Menyiapkan…';
+      bar.classList.add('show');
+      fill.style.width = '8%';
+      try {
+        const blob = await fetchEmerald((p, cached) => {
+          fill.style.width = Math.max(8, Math.round(p * 100)) + '%';
+          if (cached) label.textContent = 'Memuat dari simpanan…';
+          else label.textContent = 'Mengunduh ' + Math.round(p * 100) + '%';
+        });
+        launchGame({
+          title: EMERALD.title,
+          core: 'gba',
+          gameId: hashId(EMERALD.key),
+          blob
+        });
+      } catch (err) {
+        alert('Gagal mengunduh Pokémon Emerald: ' + err.message + '\nPeriksa koneksi lalu coba lagi.');
+        btn.disabled = false;
+        label.textContent = 'Main Pokémon Emerald';
+        bar.classList.remove('show');
+        booting = false;
+      }
+    });
+
+    async function launchRom(record) {
+      record.lastPlayed = Date.now();
+      saveRom(record).catch(() => {});
+      launchGame({
+        title: record.title,
+        core: record.core || 'gba',
+        gameId: hashId(record.id),
+        blob: new Blob([record.data], { type: 'application/octet-stream' })
+      });
+    }
+
+    function launchGame({ title, core, gameId, blob }) {
+      $('now-title').textContent = title;
+      document.body.classList.add('playing');
+
+      if (window.EJS_emulator) {
+        // sudah pernah jalan di halaman ini: muat ulang bersih
+        location.reload();
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
+      window.EJS_player = '#game';
+      window.EJS_core = core || 'gba';
+      window.EJS_gameName = title;
+      window.EJS_gameID = gameId;
+      window.EJS_gameUrl = blobUrl;
+      window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+      window.EJS_startOnLoaded = true;
+      window.EJS_color = '#8b5cf6';
+      window.EJS_backgroundColor = '#000000';
+      window.EJS_defaultOptions = {
+        'save-state-slot': 1,
+        'save-state-location': 'browser'
+      };
+      window.EJS_Buttons = {
+        playPause: true,
+        restart: true,
+        mute: true,
+        settings: true,
+        fullscreen: true,
+        saveState: true,
+        loadState: true,
+        quickSave: true,
+        quickLoad: true,
+        saveSavFiles: true,
+        loadSavFiles: true,
+        gamepad: true,
+        volume: true,
+        screenRecord: false,
+        cheat: false,
+        screenshot: false,
+        cacheManager: false
+      };
+
+      const script = document.createElement('script');
+      script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+      document.body.appendChild(script);
+    }
+
+    $('rom-input').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) handleFile(f);
+    });
+
+    $('btn-back').addEventListener('click', () => {
+      try {
+        if (window.EJS_emulator && typeof window.EJS_emulator.saveSaveFiles === 'function') {
+          window.EJS_emulator.saveSaveFiles();
+        }
+      } catch {}
+      setTimeout(() => location.reload(), 150);
+    });
+
+    $('btn-smooth').addEventListener('click', () => {
+      const on = $('stage').classList.toggle('smooth');
+      $('btn-smooth').classList.toggle('on', on);
+      try { localStorage.setItem('superdream_smooth', on ? '1' : '0'); } catch {}
+    });
+    try {
+      if (localStorage.getItem('superdream_smooth') === '1') {
+        $('stage').classList.add('smooth');
+        $('btn-smooth').classList.add('on');
+      }
+    } catch {}
+
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      if (document.body.classList.contains('playing')) return;
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+
+    renderLibrary();
+  </script>
+</body>
+</html>
