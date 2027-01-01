@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0718">
+  <title>Superdream 3D · Dunia Hoenn dalam 3D</title>
+  <link rel="icon" href="assets/mark-256.png" type="image/png">
+  <style>
+    :root { --bg: #0b0718; --surface: #1a1233; --surface-2: #261a49; --text: #f5f1ff; --muted: #a79cc8; --accent: #8b5cf6; --accent-2: #38bdf8; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+    .topbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+      background: linear-gradient(180deg, #150d2c, #0b0718);
+      z-index: 5;
+    }
+    .btn {
+      border: 0; border-radius: 10px; background: var(--surface-2); color: var(--text);
+      font-size: 13px; font-weight: 700; padding: 9px 12px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .btn.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    .title { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #chips {
+      display: flex; gap: 8px; padding: 6px 10px 8px; overflow-x: auto; scrollbar-width: none;
+      background: #0b0718; z-index: 4;
+    }
+    #chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid rgba(167,139,250,.3); background: rgba(139,92,246,.12); color: var(--text);
+      border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .chip.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; }
+    #view { flex: 1; position: relative; min-height: 0; }
+    #view canvas { display: block; width: 100%; height: 100%; }
+    #status {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+      background: rgba(11,7,24,.82); border: 1px solid rgba(167,139,250,.25);
+      border-radius: 14px; padding: 12px 18px; font-size: 13px; text-align: center;
+      pointer-events: none; transition: opacity .3s ease;
+    }
+    #status.hide { opacity: 0; }
+    #hint {
+      position: absolute; left: 10px; bottom: max(10px, env(safe-area-inset-bottom));
+      background: rgba(11,7,24,.7); border-radius: 10px; padding: 7px 10px; font-size: 11.5px; color: var(--muted);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <a class="btn" href="./">← Main</a>
+    <div class="title" id="region-title">Superdream 3D</div>
+    <button class="btn" id="btn-reset" type="button">Reset kamera</button>
+  </div>
+  <div id="chips"></div>
+  <div id="view">
+    <div id="status">Memuat dunia 3D…</div>
+    <div id="hint">Geser untuk memutar · cubit / scroll untuk zoom</div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const PACK = 'pack';
+const $ = id => document.getElementById(id);
+
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(view.clientWidth, view.clientHeight);
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// langit lembut
+{
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(900, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: { top: { value: new THREE.Color(0x6fb4ee) }, bottom: { value: new THREE.Color(0xdff1ff) } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 bottom; void main(){ float h = clamp(normalize(vP).y*0.5+0.5, 0.0, 1.0); gl_FragColor = vec4(mix(bottom, top, h), 1.0); }'
+    })
+  );
+  scene.add(sky);
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7c8a99, 2.1));
+const sun = new THREE.DirectionalLight(0xfff1cf, 2.0);
+sun.position.set(40, 90, 30);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(45, view.clientWidth / view.clientHeight, 0.1, 2000);
+camera.position.set(20, 26, 32);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 3;
+controls.maxDistance = 400;
+
+const loader = new THREE.TextureLoader();
+const textures = new Map();
+function texture(slot) {
+  if (!textures.has(slot)) {
+    const t = loader.load(`${PACK}/t${slot}.png`);
+    t.flipY = false;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    textures.set(slot, t);
+  }
+  return textures.get(slot);
+}
+
+async function gunzip(buf) {
+  if (typeof DecompressionStream === 'function') {
+    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).arrayBuffer();
+  }
+  if (!window.__pako) {
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js';
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  return window.__pako.inflate(new Uint8Array(buf)).buffer;
+}
+
+function buildGeometry(dv, c) {
+  const n = (c.start - c.vertex) / 20;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const p = c.vertex + i * 20;
+    pos[i * 3] = dv.getInt16(p, true) / 768;
+    pos[i * 3 + 1] = dv.getInt16(p + 2, true) / 768;
+    pos[i * 3 + 2] = dv.getInt16(p + 4, true) / 768;
+    uv[i * 2] = dv.getInt16(p + 6, true) / 1024;
+    uv[i * 2 + 1] = dv.getInt16(p + 8, true) / 1024;
+    let nx = dv.getInt8(p + 10) - 128, ny = dv.getInt8(p + 11) - 128, nz = dv.getInt8(p + 12) - 128;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nor[i * 3] = nx / l; nor[i * 3 + 1] = ny / l; nor[i * 3 + 2] = nz / l;
+    const r = dv.getUint8(p + 14) / 160, g = dv.getUint8(p + 15) / 160, b = dv.getUint8(p + 16) / 160;
+    col[i * 3] = r * r; col[i * 3 + 1] = g * g; col[i * 3 + 2] = b * b;
+  }
+  const tri = [];
+  let a = -1, b = -1;
+  for (let i = 0; i < c.count; i++) {
+    const v = dv.getUint32(c.start + i * 4, true);
+    const ok = v !== 0xFFFFFFFF && v < n;
+    if (!ok) { a = -1; b = -1; continue; }
+    if (a < 0) { a = v; continue; }
+    if (b < 0) { b = v; continue; }
+    tri.push(a, b, v);
+    b = v; // triangle strip-ish fallback is not needed: stored as triangles
+    a = -1; b = -1;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(tri);
+  return geo;
+}
+
+let world = null;
+let current = null;
+let token = 0;
+
+function clearWorld() {
+  if (!world) return;
+  scene.remove(world);
+  world.traverse(o => {
+    if (o.isMesh) {
+      o.geometry?.dispose?.();
+      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+      else o.material?.dispose?.();
+    }
+  });
+  world = null;
+}
+
+function frameCamera(region, bounds) {
+  const cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2;
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ, 12) + 8;
+  controls.target.set(cx, 1.5, cz);
+  camera.position.set(cx, 1.5 + span * 0.9, cz + span * 0.85);
+  controls.maxDistance = span * 4;
+  controls.update();
+}
+
+async function loadRegion(key) {
+  if (!regionList || current === key) return;
+  const my = ++token;
+  current = key;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.key === key));
+  const meta = regionList.find(r => r.key === key);
+  $('region-title').textContent = meta ? meta.name : 'Superdream 3D';
+  const status = $('status');
+  status.textContent = `Memuat ${meta ? meta.name : ''}…`;
+  status.classList.remove('hide');
+
+  const [json, gz] = await Promise.all([
+    fetch(`${PACK}/regions/${key}.json`).then(r => r.json()),
+    fetch(`${PACK}/regions/${key}.bin.gz`).then(r => r.arrayBuffer()),
+  ]);
+  const raw = await gunzip(gz);
+  if (my !== token) return;
+  const dv = new DataView(raw);
+
+  const geos = new Map();
+  const groups = new Map();
+  for (const c of json.chunks) {
+    const gkey = `${c.vertex}:${c.start}:${c.count}`;
+    if (!geos.has(gkey)) geos.set(gkey, buildGeometry(dv, c));
+    if (!groups.has(c.material)) groups.set(c.material, []);
+    groups.get(c.material).push(c);
+  }
+
+  const root = new THREE.Group();
+  const dummy = new THREE.Object3D();
+  for (const [mat, list] of groups) {
+    const byGeo = new Map();
+    for (const c of list) {
+      const gkey = `${c.vertex}:${c.start}:${c.count}`;
+      if (!byGeo.has(gkey)) byGeo.set(gkey, []);
+      byGeo.get(gkey).push(c);
+    }
+    for (const [gkey, chunks] of byGeo) {
+      const slot = chunks[0].tex || 0;
+      const material = new THREE.MeshLambertMaterial({
+        map: slot > 0 ? texture(slot) : null,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.InstancedMesh(geos.get(gkey), material, chunks.length);
+      mesh.frustumCulled = false;
+      chunks.forEach((c, i) => {
+        dummy.position.set(c.x, c.y || 0, c.z);
+        dummy.rotation.set(0, c.yaw, 0);
+        dummy.scale.setScalar(c.scale);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      root.add(mesh);
+    }
+  }
+
+  const xs = json.chunks.map(c => c.x).sort((a, b) => a - b);
+  const zs = json.chunks.map(c => c.z).sort((a, b) => a - b);
+  const q = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.floor(a.length * p)))];
+  const bounds = { minX: q(xs, 0.02), maxX: q(xs, 0.98), minZ: q(zs, 0.02), maxZ: q(zs, 0.98) };
+
+  clearWorld();
+  world = root;
+  scene.add(world);
+  frameCamera(json, bounds);
+  status.classList.add('hide');
+  window.__world = { name: json.name, chunks: json.chunks.length, bounds };
+}
+
+$('btn-reset').addEventListener('click', () => {
+  if (window.__world) frameCamera(null, window.__world.bounds);
+});
+
+addEventListener('resize', () => {
+  renderer.setSize(view.clientWidth, view.clientHeight);
+  camera.aspect = view.clientWidth / view.clientHeight;
+  camera.updateProjectionMatrix();
+});
+
+let regionList = null;
+async function boot() {
+  regionList = await fetch(`${PACK}/regions.json`).then(r => r.json());
+  const chips = $('chips');
+  for (const r of regionList) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.dataset.key = r.key;
+    b.textContent = r.name;
+    b.onclick = () => loadRegion(r.key);
+    chips.appendChild(b);
+  }
+  const wanted = new URLSearchParams(location.search).get('r');
+  await loadRegion(regionList.some(r => r.key === wanted) ? wanted : regionList[0].key);
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  renderer.render(scene, camera);
+}
+loop();
+boot().catch(err => { $('status').textContent = 'Gagal memuat: ' + err.message; });
+</script>
+</body>
+</html>

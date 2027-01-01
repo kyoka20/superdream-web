@@ -1,0 +1,58 @@
+[
+ {
+  "key": "0.10",
+  "name": "Oldale Town",
+  "width": 20,
+  "height": 20,
+  "chunks": 158
+ },
+ {
+  "key": "0.16",
+  "name": "Route 101",
+  "width": 20,
+  "height": 20,
+  "chunks": 342
+ },
+ {
+  "key": "0.17",
+  "name": "Route 102",
+  "width": 50,
+  "height": 20,
+  "chunks": 837
+ },
+ {
+  "key": "0.18",
+  "name": "Route 103",
+  "width": 80,
+  "height": 22,
+  "chunks": 1302
+ },
+ {
+  "key": "0.0",
+  "name": "Petalburg City",
+  "width": 30,
+  "height": 30,
+  "chunks": 555
+ },
+ {
+  "key": "0.1",
+  "name": "Slateport City",
+  "width": 40,
+  "height": 60,
+  "chunks": 484
+ },
+ {
+  "key": "0.2",
+  "name": "Mauville City",
+  "width": 40,
+  "height": 20,
+  "chunks": 143
+ },
+ {
+  "key": "0.3",
+  "name": "Rustboro City",
+  "width": 40,
+  "height": 60,
+  "chunks": 743
+ }
+]

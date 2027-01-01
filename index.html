@@ -11,6 +11,34 @@
   <link rel="icon" href="assets/mark-256.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/mark-256.png">
   <link rel="manifest" href="manifest.json">
+  <script>
+    /* Tangkap ekspor wasm inti emulator supaya memori game (WRAM) bisa dibaca. */
+    window.__wasmExports = [];
+    (function () {
+      function keep(inst) {
+        if (!inst) return;
+        try { window.__wasmExports.push(inst.exports || inst); } catch (e) {}
+      }
+      var instStream = WebAssembly.instantiateStreaming;
+      if (instStream) {
+        WebAssembly.instantiateStreaming = function (a, b) {
+          return instStream.call(WebAssembly, a, b).then(function (r) { keep(r.instance || r); return r; });
+        };
+      }
+      var inst = WebAssembly.instantiate;
+      WebAssembly.instantiate = function (a, b) {
+        return inst.call(WebAssembly, a, b).then(function (r) { keep(r.instance || r); return r; });
+      };
+      var Inst = WebAssembly.Instance;
+      function PatchedInstance(mod, imp) {
+        var i = new Inst(mod, imp);
+        keep(i);
+        return i;
+      }
+      PatchedInstance.prototype = Inst.prototype;
+      WebAssembly.Instance = PatchedInstance;
+    })();
+  </script>
   <style>
     :root {
       --bg: #0b0718;
@@ -377,6 +405,9 @@
         <span>Main Pokémon Emerald</span>
       </button>
       <div id="progress" class="progress"><i></i></div>
+      <a class="upload-btn" href="world.html" style="text-decoration:none;border-style:solid;background:linear-gradient(135deg, rgba(139,92,246,.22), rgba(56,189,248,.16))">
+        <span>🌍 Lihat Dunia 3D superdream (Hoenn)</span>
+      </a>
     </section>
 
     <label class="upload-btn" for="rom-input">
@@ -399,7 +430,7 @@
     </div>
 
     <p class="footer-note">
-      Superdream Web · mode Classic (grafik GBA asli). Grafik 3D "Enhanced" aslinya butuh aplikasi iOS.
+Superdream Web · mode Classic untuk main + penjelajah dunia 3D dari graphics pack resmi superdream.
     </p>
   </main>
 
